@@ -92,13 +92,23 @@ main() {
     return 1
   fi
 
-  # 4. 交给 bootstrap.py。curl | bash 时 stdin 是脚本管道，不传给 Python（它会改从 /dev/tty 读输入）
+  # 4. 交给 bootstrap.py。curl | bash 时 stdin 是脚本管道，不传给 Python（Mac / Linux 上它会自己改从 /dev/tty 读输入）
   export GUPO_SETUP_ENTRY=sh
   if [ -t 0 ]; then
     "${py[@]}" "$dir/$rel" "$@"
-  else
-    "${py[@]}" "$dir/$rel" "$@" </dev/null
+    return
   fi
+  case "$os" in
+    MINGW*|MSYS*|CYGWIN*)
+      # Windows 的 Git Bash：Windows 版 Python 不认识 /dev/tty，自己打不开终端。
+      # bash 认识，所以由 bash 打开终端交给 Python 当输入，Python 才能逐项提问。
+      # 只在真人终端里这么做（标准输出是终端）；AI 工具里没有终端，照旧只预览、列出要决定的事。
+      if [ -t 1 ] && (: </dev/tty) 2>/dev/null; then
+        GUPO_WIN_TTY=1 PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8 "${py[@]}" "$dir/$rel" "$@" </dev/tty
+        return
+      fi ;;
+  esac
+  "${py[@]}" "$dir/$rel" "$@" </dev/null
 }
 
 main "$@"

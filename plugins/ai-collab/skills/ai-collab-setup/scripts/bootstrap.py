@@ -187,6 +187,10 @@ class Term:
             # isatty() 也返回 True，一读就 EOF 直接「已取消」。要真的控制台（GetConsoleMode 成功）才算能问。
             if win_console(sys.stdin):
                 self.fin, self.fout, self.ok = sys.stdin, sys.stdout, True
+            elif os.environ.get("GUPO_WIN_TTY") == "1":
+                # Git Bash 真人终端：setup.sh 已把终端（/dev/tty）接到 stdin。它在 Windows 看来是管道不是控制台，
+                # 但能逐行读到用户输入；提问前都 flush，避免提示还没显示就在等输入
+                self.fin, self.fout, self.ok = sys.stdin, sys.stdout, True
             return
         if sys.stdin.isatty():
             self.fin, self.fout, self.ok = sys.stdin, sys.stdout, True
@@ -832,7 +836,7 @@ def main():
     elif not term.ok:
         if ai:
             why = f"检测到 AI 工具（{ai[0]}）"
-        elif IS_WIN and os.environ.get("GUPO_SETUP_ENTRY") == "sh":
+        elif IS_WIN and os.environ.get("GUPO_SETUP_ENTRY") == "sh" and os.environ.get("GUPO_WIN_TTY") != "1":
             why = "Git Bash 里没法直接提问（想逐项回答，改在 PowerShell 里运行 setup.ps1 那条命令）"
         else:
             why = "没有可用的终端"
