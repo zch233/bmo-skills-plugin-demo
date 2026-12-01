@@ -13,7 +13,7 @@
 **方法二：手动**。在项目目录的终端里执行：
 
 ```bash
-# Mac / Linux（终端）
+# Bash / Linux（终端）/ Mac
 curl -fsSL https://gitee.com/z-null/bmo-skills-plugin-demo/raw/main/setup.sh | bash
 ```
 
