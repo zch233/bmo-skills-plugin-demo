@@ -773,7 +773,11 @@ def check_dws(term, args):
         return
     out(WARN, "钉钉 CLI dws 未登录或登录过期（有效期约一个月）：不影响接入，只是发不了钉钉通知")
     if not term.ok or args.yes:
-        out(INFO, "要发钉钉通知的（前端、后端、测试），在自己的终端运行 dws auth login 扫码登录（AI 工具里没法扫码）")
+        out(INFO, "要发钉钉通知的（前端、后端、测试）需要登录钉钉 CLI。")
+        print("       [给 AI] 问用户「要现在登录钉钉吗？」（测试、产品不发钉钉的可以不登）。同意就由你运行 `dws auth login`："
+              "它会在本机自动打开浏览器，用户扫码授权后命令自己结束（不需要在终端里输入）；"
+              "结束后运行 `dws auth status` 确认已登录。浏览器没弹出来，就改用 `dws auth login --device`，把它给的链接和码转告用户。",
+              flush=True)
         return
     if not term.confirm("现在登录钉钉吗？会打开浏览器扫码（测试、产品不发钉钉的可以选 n）", True):
         out(INFO, "跳过；以后要发钉钉时运行 dws auth login")
