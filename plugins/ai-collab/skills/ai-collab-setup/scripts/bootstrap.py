@@ -837,7 +837,7 @@ def main():
         if ai:
             why = f"检测到 AI 工具（{ai[0]}）"
         elif IS_WIN and os.environ.get("GUPO_SETUP_ENTRY") == "sh" and os.environ.get("GUPO_WIN_TTY") != "1":
-            why = "Git Bash 里没法直接提问（想逐项回答，改在 PowerShell 里运行 setup.ps1 那条命令）"
+            why = "没检测到可以提问的终端（比如输出被重定向了；想逐项回答，直接在 Git Bash 或 PowerShell 窗口里运行入口命令）"
         else:
             why = "没有可用的终端"
         if args.yes:
