@@ -74,4 +74,5 @@ node packages/bmo-business-pc/scripts/bmo-add.mjs <模块1> <模块2> ...
    **之后的提醒**：用户在这个会话里接着提项目上的要求，而你可用的 skill 里还没有 `bmo-add` / `bmo-compose` 这些项目 skill 时，先读一下项目里的一个文件把它们加载上（其他工具直接读对应的 SKILL.md），再按项目 skill 处理；还是加载不上，提醒用户一次：
 
    > 项目自带的助手功能没加载上，在项目里新开一个会话就有了：在 AI 工具里新建会话时选择项目文件夹（`<项目绝对路径>`）；Claude Code 终端里是 `cd <项目绝对路径>` 后运行 `claude`。不换也行，我先按通用方式帮你做。
-5. 不要替用户推送代码。之后要保存到公司仓库、发版时，在项目里说“关联仓库”“发版”即可（项目自带 bmo-git、bmo-release）：仓库和发版流水线要先请**运维**建好、配好。
+5. **接入协作区**：本机接入过协作区（环境变量 `AI_COLLAB_HOME` 有值）时，问用户一句「这个项目要接入协作区吗？接入后在项目里就能写需求、查接口任务」。同意就按 ai-collab-setup（`../../../ai-collab/skills/ai-collab-setup/SKILL.md`，Claude Code 里是 `/ai-collab-setup`）在项目目录接入，类型直接带 `--type pc`，预览照常给用户看、同意后再 `--yes`；写入后把项目里改动的 `AGENTS.md`、`.gitignore` 单独提交 `chore: 接入协作区`（不推送）。用户不要就跳过；`AI_COLLAB_HOME` 没值的不提。
+6. 不要替用户推送代码。之后要保存到公司仓库、发版时，在项目里说“关联仓库”“发版”即可（项目自带 bmo-git、bmo-release）：仓库和发版流水线要先请**运维**建好、配好。

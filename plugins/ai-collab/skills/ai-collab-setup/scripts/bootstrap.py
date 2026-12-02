@@ -767,23 +767,23 @@ def dws_logged_in():
 
 def check_dws(term, args):
     """钉钉 CLI 登录检查。登录有效期约一个月，过期很常见：交互终端里直接问要不要现在登录（会打开浏览器扫码），
-    AI 工具里没法扫码，只提示用户自己在终端运行。测试、产品不发钉钉的可以跳过。"""
+    AI 工具里没法扫码，只提示用户自己在终端运行。前端、后端、测试、产品都要用（发通知、发需求、传 / 拉需求图片）。"""
     dws = shutil.which("dws")
     if not dws:
-        out(INFO, "没有钉钉 CLI dws：不影响接入；要发钉钉通知的（前端、后端、测试）按协作区 MIGRATION.md 安装后运行 dws auth login")
+        out(INFO, "没有钉钉 CLI dws：不影响接入；发钉钉通知、发需求、传 / 拉需求图片都要用它，按协作区 MIGRATION.md 安装后运行 dws auth login")
         return
     if dws_logged_in():
         out(OK, "钉钉 CLI dws 已登录")
         return
-    out(WARN, "钉钉 CLI dws 未登录或登录过期（有效期约一个月）：不影响接入，只是发不了钉钉通知")
+    out(WARN, "钉钉 CLI dws 未登录或登录过期（有效期约一个月）：不影响接入，只是发不了钉钉通知、传不了需求图片")
     if not term.ok or args.yes:
-        out(INFO, "要发钉钉通知的（前端、后端、测试）需要登录钉钉 CLI。")
-        print("       [给 AI] 问用户「要现在登录钉钉吗？」（测试、产品不发钉钉的可以不登）。同意就由你运行 `dws auth login`："
+        out(INFO, "前端、后端、测试发通知，产品发需求、传图片，都需要登录钉钉 CLI。")
+        print("       [给 AI] 问用户「要现在登录钉钉吗？」（发通知、发需求、传需求图片都要用，推荐现在登）。同意就由你运行 `dws auth login`："
               "它会在本机自动打开浏览器，用户扫码授权后命令自己结束（不需要在终端里输入）；"
               "结束后运行 `dws auth status` 确认已登录。浏览器没弹出来，就改用 `dws auth login --device`，把它给的链接和码转告用户。",
               flush=True)
         return
-    if not term.confirm("现在登录钉钉吗？会打开浏览器扫码（测试、产品不发钉钉的可以选 n）", True):
+    if not term.confirm("现在登录钉钉吗？会打开浏览器扫码（发通知、发需求、传需求图片都要用）", True):
         out(INFO, "跳过；以后要发钉钉时运行 dws auth login")
         return
     try:

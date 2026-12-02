@@ -52,5 +52,5 @@ python3 <本 skill 目录>/scripts/bootstrap.py --yes --type tester --name 张�
 - 告诉用户：协作区位置写进了环境变量 `AI_COLLAB_HOME`，以后在任何项目跑都会找到同一份，不会再下第二份；**别的项目**到那个项目里再说一次「接入协作区」即可。
 - 协作区的 skill（`gupo-*-design`、`gupo-ppt`、`contract-*`）也装进了各 AI 工具：平时直接说「做一个 xx 移动端页面」AI 会自己用规范，想强制用就点名「用 gupo-mobile-design」。
 - 输出提示用 Claude Code 的要装插件时，把那三条 `claude plugin …` 命令转告用户（脚本不替用户执行）。
-- 钉钉 CLI 没登录的，提醒要发钉钉通知的同学运行 `dws auth login`。
+- 钉钉 CLI 没登录的，提醒用户登录（发通知、发需求、传 / 拉需求图片都要用）：问过后由你运行 `dws auth login`。
 - 告诉用户怎么验证和日常使用：在项目里对 AI 说「我有哪些接口任务」（测试说「我有哪些待测任务」），AI 会按 AGENTS.md 里的区块去读协作区的规则。
