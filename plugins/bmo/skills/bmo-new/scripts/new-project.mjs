@@ -325,8 +325,10 @@ function main() {
     writeFileSync(envPath, /^VITE_APP_NAME=.*$/m.test(env) ? env.replace(/^VITE_APP_NAME=.*$/m, `VITE_APP_NAME=${title}`) : `${env.trimEnd()}\nVITE_APP_NAME=${title}\n`)
     console.log(`系统名称已设为：${title}（env/.env 的 VITE_APP_NAME）`)
   }
-  // mock.json：bmo:skills 会补上 bmo 新增的按钮权限；.claude/：项目自带的 AI skill 和防护配置，一起提交
-  run('git', ['add', 'packages/bmo-business-pc', 'package.json', 'src/router/index.ts', 'src/router/mock.json', 'env/.env', '.claude'], projectPath)
+  // mock.json：bmo:skills 会补上 bmo 新增的按钮权限；.claude/、.agents/skills：项目自带的 AI skill 和防护配置
+  // （Claude Code 读前者，Codex、Cursor 等读后者），一起提交。旧版 bmo 不写 .agents/skills，不存在的不 add（会报错）
+  const toCommit = ['packages/bmo-business-pc', 'package.json', 'src/router/index.ts', 'src/router/mock.json', 'env/.env', '.claude', '.agents/skills']
+  run('git', ['add', ...toCommit.filter(path => existsSync(join(projectPath, path)))], projectPath)
   try {
     run('git', ['diff', '--cached', '--quiet'], projectPath)
   }
