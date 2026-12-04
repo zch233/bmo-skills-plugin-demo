@@ -759,8 +759,27 @@ def identity_set(collab):
 # --------------------------------------------------------------------------- 5. 收尾
 
 
+def dws_cmd(*args):
+    """钉钉 CLI 的命令前缀；找不到 dws 返回 None。
+
+    Windows 上 `dws` 装出来的是 .cmd 包装脚本：subprocess 不加 shell 时 CreateProcess 执行不了 .cmd
+    （FileNotFoundError 被 run() 吞掉，表现成「未登录」的假警报，dws auth login 也跑不起来），.cmd 还会截断多行内容。
+    所以优先 node 直跑同目录的 dws.js（和协作区 setup.py / flow.py 同一思路），退回 cmd /c。
+    """
+    dws = shutil.which("dws") or shutil.which("dws.exe")
+    if not dws:
+        return None
+    if not dws.lower().endswith((".cmd", ".bat")):
+        return [dws, *args]
+    node = shutil.which("node")
+    js = Path(os.path.dirname(os.path.abspath(dws))) / "node_modules" / "dingtalk-workspace-cli" / "bin" / "dws.js"
+    if node and js.is_file():
+        return [node, str(js), *args]
+    return ["cmd", "/c", dws, *args]
+
+
 def dws_logged_in():
-    code, so, se = run(["dws", "auth", "status", "--format", "json"], timeout=30)
+    code, so, se = run(dws_cmd("auth", "status", "--format", "json"), timeout=30)
     txt = so + se
     return bool(re.search(r'"authenticated"\s*:\s*true', txt) and re.search(r'"token_valid"\s*:\s*true', txt))
 
@@ -768,8 +787,7 @@ def dws_logged_in():
 def check_dws(term, args):
     """钉钉 CLI 登录检查。登录有效期约一个月，过期很常见：交互终端里直接问要不要现在登录（会打开浏览器扫码），
     AI 工具里没法扫码，只提示用户自己在终端运行。前端、后端、测试、产品都要用（发通知、发需求、传 / 拉需求图片）。"""
-    dws = shutil.which("dws")
-    if not dws:
+    if not dws_cmd():
         out(INFO, "没有钉钉 CLI dws：不影响接入；发钉钉通知、发需求、传 / 拉需求图片都要用它，按协作区 MIGRATION.md 安装后运行 dws auth login")
         return
     if dws_logged_in():
@@ -787,7 +805,7 @@ def check_dws(term, args):
         out(INFO, "跳过；以后要发钉钉时运行 dws auth login")
         return
     try:
-        subprocess.run([dws, "auth", "login"], stdin=term.fin, stdout=term.fout, stderr=term.fout)
+        subprocess.run(dws_cmd("auth", "login"), stdin=term.fin, stdout=term.fout, stderr=term.fout)
     except (OSError, KeyboardInterrupt) as e:
         out(WARN, f"登录没完成（{e}）：稍后在终端运行 dws auth login")
         return
