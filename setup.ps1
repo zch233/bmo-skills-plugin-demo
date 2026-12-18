@@ -4,9 +4,11 @@
 #   & ([scriptblock]::Create((irm https://gitee.com/z-null/bmo-skills-plugin-demo/raw/main/setup.ps1))) --type tester
 #   $env:GUPO_SETUP_ARGS = '--type tester'; irm https://gitee.com/z-null/bmo-skills-plugin-demo/raw/main/setup.ps1 | iex
 #
-# 本文件是薄壳，只做三件事，其余逻辑都在 bootstrap.py：
+# 本文件是薄壳，只做这几件事，其余逻辑都在 bootstrap.py：
 #   1. 检查 git、Python 3.8+（先按注册表刷新当前会话的 PATH 再找），缺了用 winget 装（Git.Git / Python.Python.3.12），
 #      装不了就说明去哪下载
+#   1b. 检查 Node 20+ 和钉钉命令行工具 dws（发钉钉、装设计规范 / PPT 等 skill 要用）：Node 缺了用 winget 装 OpenJS.NodeJS.LTS，
+#      dws 用 npm 装 dingtalk-workspace-cli；装不上只提醒，不阻断接入
 #   2. 把插件仓库 https 克隆到 ~\.gupo\skills\bmo-skills-plugin-demo，已有就 git pull --ff-only
 #   3. 运行仓库里的 plugins\ai-collab\skills\ai-collab-setup\scripts\bootstrap.py，参数原样透传
 #
@@ -75,7 +77,7 @@ function Invoke-GupoSetupSteps {
         return $null
     }
 
-    Write-Host '== 准备：git、Python、插件仓库 =='
+    Write-Host '== 准备：git、Python、Node、钉钉命令行工具、插件仓库 =='
 
     # 1. git（先按注册表刷新一次 PATH 再判断：装过但当前进程 PATH 是旧的，就不用再装）
     if (-not (Test-Git)) { Update-SessionPath }
@@ -113,6 +115,59 @@ function Invoke-GupoSetupSteps {
     $pyExe = $py[0]
     $pyPre = @($py | Select-Object -Skip 1)
     Write-Host "[OK]   $(& $pyExe @pyPre --version 2>&1)"
+
+    # 2b. Node 20+ 和钉钉命令行工具 dws（npm 包 dingtalk-workspace-cli）：发钉钉、装 skill 要用。装不上只提醒，接入照常继续。
+    #     npm、dws 一律调 .cmd：PowerShell 会优先找到 npm.ps1 / dws.ps1，执行策略没放开时直接报错
+    function Get-NodeMajor {
+        if (-not (Get-Command node -ErrorAction SilentlyContinue)) { return 0 }
+        try { $v = & node -p "process.versions.node.split('.')[0]" 2>$null } catch { return 0 }
+        $v = "$($v | Select-Object -Last 1)".Trim()
+        if ($LASTEXITCODE -eq 0 -and $v -match '^\d+$') { return [int]$v }
+        return 0
+    }
+    function Test-Dws {
+        foreach ($n in 'dws.cmd', 'dws.exe') {
+            if (-not (Get-Command $n -ErrorAction SilentlyContinue)) { continue }
+            $null = & $n --version 2>$null
+            if ($LASTEXITCODE -eq 0) { return $true }
+        }
+        return $false
+    }
+    $nodeMajor = Get-NodeMajor
+    if (-not $nodeMajor) { Update-SessionPath; $nodeMajor = Get-NodeMajor }
+    if (-not $nodeMajor -and $hasWinget) {
+        Write-Host '[INFO] 没有 Node，用 winget 安装 OpenJS.NodeJS.LTS ...'
+        & winget install --id OpenJS.NodeJS.LTS -e --source winget --accept-package-agreements --accept-source-agreements
+        Update-SessionPath
+        $nodeMajor = Get-NodeMajor
+    }
+    if (-not $nodeMajor) {
+        Write-Host '[WARN] 没有 Node（发钉钉、装设计规范 / PPT 等 skill 要用）：到 https://nodejs.org 下载 LTS 安装（刚用 winget 装过的，新开一个 PowerShell 窗口），装完重新运行这条命令。不影响接入，先继续'
+    } elseif ($nodeMajor -lt 20) {
+        Write-Host "[WARN] Node $(& node -v) 太旧，要 20 以上（发钉钉、自动检查要用）：运行 winget upgrade --id OpenJS.NodeJS.LTS，或到 https://nodejs.org 下载新版，装完重新运行这条命令。先继续"
+    } else {
+        Write-Host "[OK]   Node $(& node -v)"
+        if (-not (Test-Dws)) { Update-SessionPath }
+        if (Test-Dws) {
+            Write-Host '[OK]   钉钉命令行工具 dws 已安装'
+        } else {
+            Write-Host '[INFO] 没有钉钉命令行工具 dws，用 npm 安装 dingtalk-workspace-cli ...'
+            $npmLog = & npm.cmd install -g dingtalk-workspace-cli --registry=https://registry.npmmirror.com 2>&1
+            if ($LASTEXITCODE -ne 0) { $npmLog = & npm.cmd install -g dingtalk-workspace-cli 2>&1 }
+            Update-SessionPath
+            if (-not (Test-Dws)) {
+                # 装上了但 npm 的全局目录不在 PATH 里（如用 nvm 装的 Node）：这次先补进当前会话，后面的接入脚本才找得到
+                $npmPrefix = "$(& npm.cmd prefix -g 2>$null | Select-Object -Last 1)".Trim()
+                if ($npmPrefix -and (Test-Path (Join-Path $npmPrefix 'dws.cmd'))) { $env:Path = "$env:Path;$npmPrefix" }
+            }
+            if (Test-Dws) {
+                Write-Host '[OK]   钉钉命令行工具 dws 已装好（最后会提示扫码登录）'
+            } else {
+                $npmLog | Select-Object -Last 3 | ForEach-Object { Write-Host "$_" }
+                Write-Host '[WARN] 钉钉命令行工具没装上（多半是没网）：在 PowerShell 里运行 npm.cmd install -g dingtalk-workspace-cli，装完运行 dws auth login 扫码登录。不影响接入，先继续'
+            }
+        }
+    }
 
     # 3. 插件仓库：公开仓库，https 克隆，不需要 SSH；更新失败不阻断
     $env:GIT_TERMINAL_PROMPT = '0'

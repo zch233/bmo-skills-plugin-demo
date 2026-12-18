@@ -788,7 +788,8 @@ def check_dws(term, args):
     """钉钉 CLI 登录检查。登录有效期约一个月，过期很常见：交互终端里直接问要不要现在登录（会打开浏览器扫码），
     AI 工具里没法扫码，只提示用户自己在终端运行。前端、后端、测试、产品都要用（发通知、发需求、传 / 拉需求图片）。"""
     if not dws_cmd():
-        out(INFO, "没有钉钉 CLI dws：不影响接入；发钉钉通知、发需求、传 / 拉需求图片都要用它，按协作区 MIGRATION.md 安装后运行 dws auth login")
+        out(INFO, "没有钉钉 CLI dws：不影响接入；发钉钉通知、发需求、传 / 拉需求图片都要用它。一条命令接入时会自动装（要先有 Node 20+）；"
+                  "也可以在终端运行 npm install -g dingtalk-workspace-cli，装完运行 dws auth login 扫码登录")
         return
     if dws_logged_in():
         out(OK, "钉钉 CLI dws 已登录")

@@ -3,8 +3,9 @@
 #   curl -fsSL https://gitee.com/z-null/bmo-skills-plugin-demo/raw/main/setup.sh | bash
 #   curl -fsSL https://gitee.com/z-null/bmo-skills-plugin-demo/raw/main/setup.sh | bash -s -- --type tester
 #
-# 本文件是薄壳，只做三件事，其余逻辑都在 bootstrap.py：
+# 本文件是薄壳，只做这几件事，其余逻辑都在 bootstrap.py：
 #   1. 检查 git、Python 3.8+，缺了尽量帮着装，装不了就说明去哪下载
+#   1b. 检查 Node 20+ 和钉钉命令行工具 dws（发钉钉、装设计规范 / PPT 等 skill 要用），缺了尽量帮着装；装不上只提醒，不阻断接入
 #   2. 把插件仓库 https 克隆到 ~/.gupo/skills/bmo-skills-plugin-demo，已有就 git pull --ff-only
 #   3. 运行仓库里的 plugins/ai-collab/skills/ai-collab-setup/scripts/bootstrap.py，参数原样透传
 #      （放在 skill 目录里：Claude Code 插件缓存只有 plugins/ai-collab，ai-collab-setup skill 也调它）
@@ -19,7 +20,7 @@ main() {
   local os
   os="$(uname -s 2>/dev/null || echo unknown)"
 
-  echo "== 准备：git、Python、插件仓库 =="
+  echo "== 准备：git、Python、Node、钉钉命令行工具、插件仓库 =="
 
   # 1. git（Mac 上 /usr/bin/git 是占位程序，没装命令行工具时会失败，所以要真跑一次）
   if ! git --version >/dev/null 2>&1; then
@@ -69,6 +70,44 @@ main() {
     return 1
   fi
   echo "[OK]   $("${py[@]}" --version 2>&1)"
+
+  # 2b. Node 20+ 和钉钉命令行工具 dws（npm 包 dingtalk-workspace-cli）：发钉钉、装 skill 要用。
+  #     缺了尽量帮着装（Mac 有 Homebrew 时 brew install node；dws 用 npm 装，先走国内镜像再走官方源）；装不上只提醒，接入照常继续
+  node_major() { node -p 'process.versions.node.split(".")[0]' 2>/dev/null; }
+  local nm
+  nm="$(node_major)"
+  if [ -z "$nm" ] && [ "$os" = "Darwin" ] && command -v brew >/dev/null 2>&1; then
+    echo "[INFO] 没有 Node，用 Homebrew 安装：brew install node"
+    brew install node && hash -r
+    nm="$(node_major)"
+  fi
+  if [ -z "$nm" ]; then
+    case "$os" in
+      Darwin) echo "[WARN] 没有 Node（发钉钉、装设计规范 / PPT 等 skill 要用）：到 https://nodejs.org 下载 LTS 安装包，装完重新运行这条命令。不影响接入，先继续" ;;
+      Linux)  echo "[WARN] 没有 Node（发钉钉、装 skill 要用）：按 https://nodejs.org 的说明装 20 以上的版本，装完重新运行这条命令。不影响接入，先继续" ;;
+      *)      echo "[WARN] 没有 Node（发钉钉、装 skill 要用）：到 https://nodejs.org 下载 LTS 安装，装完重新运行这条命令。不影响接入，先继续" ;;
+    esac
+  elif [ "$nm" -lt 20 ]; then
+    echo "[WARN] Node $(node -v) 太旧，要 20 以上（发钉钉、自动检查要用）：Mac 有 Homebrew 运行 brew upgrade node，否则到 https://nodejs.org 下载新版，装完重新运行这条命令。先继续"
+  else
+    echo "[OK]   Node $(node -v)"
+    if dws --version >/dev/null 2>&1; then
+      echo "[OK]   钉钉命令行工具 dws 已安装"
+    else
+      echo "[INFO] 没有钉钉命令行工具 dws，用 npm 安装 dingtalk-workspace-cli ..."
+      local npmlog
+      npmlog="$(npm install -g dingtalk-workspace-cli --registry=https://registry.npmmirror.com 2>&1)" \
+        || npmlog="$(npm install -g dingtalk-workspace-cli 2>&1)"
+      hash -r
+      if dws --version >/dev/null 2>&1; then
+        echo "[OK]   钉钉命令行工具 dws 已装好（最后会提示扫码登录）"
+      else
+        echo "$npmlog" | tail -3
+        echo "[WARN] 钉钉命令行工具没装上（多半是没网，或没有全局安装的权限）：在终端运行 npm install -g dingtalk-workspace-cli"
+        echo "       （提示权限不够就在前面加 sudo），装完运行 dws auth login 扫码登录。不影响接入，先继续"
+      fi
+    fi
+  fi
 
   # 3. 插件仓库：公开仓库，https 克隆，不需要 SSH；更新失败不阻断
   if [ -d "$dir/.git" ]; then

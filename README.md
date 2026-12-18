@@ -22,7 +22,7 @@ curl -fsSL https://gitee.com/z-null/bmo-skills-plugin-demo/raw/main/setup.sh | b
 irm https://gitee.com/z-null/bmo-skills-plugin-demo/raw/main/setup.ps1 | iex
 ```
 
-它会：检查 git、Python 3.8+（缺了帮着装）→ 把本仓库克隆到 `~/.gupo/skills/bmo-skills-plugin-demo` → 找到或 clone 协作区（找不到时让你选放哪：推荐 `~/ai_collab`，固定放个人目录、以后所有项目共用；也可以放项目上一级目录或自己指定。codeup 没配 SSH 公钥时帮你生成、复制并打开设置页）→ 先预览、你确认后写入（项目里只改 `AGENTS.md`、`.gitignore`；本机写环境变量 `AI_COLLAB_HOME`，用 Claude Code 的还在 `~/.claude/settings.json` 放行协作区目录）→ 装好 skills（有 Node 18+ 时：本仓库的，加上协作区的）→ 检查 git 用户名和钉钉 CLI。不替你提交。在 AI 工具里运行时脚本不能直接提问，会把要你决定的事列出来，AI 问过你再带参数重跑。
+它会：检查 git、Python 3.8+、Node 20+ 和钉钉命令行工具 dws（缺了帮着装；Node、dws 装不上只提醒，不挡接入）→ 把本仓库克隆到 `~/.gupo/skills/bmo-skills-plugin-demo` → 找到或 clone 协作区（找不到时让你选放哪：推荐 `~/ai_collab`，固定放个人目录、以后所有项目共用；也可以放项目上一级目录或自己指定。codeup 没配 SSH 公钥时帮你生成、复制并打开设置页）→ 先预览、你确认后写入（项目里只改 `AGENTS.md`、`.gitignore`；本机写环境变量 `AI_COLLAB_HOME`，用 Claude Code 的还在 `~/.claude/settings.json` 放行协作区目录）→ 装好 skills（有 Node 18+ 时：本仓库的，加上协作区的）→ 检查 git 用户名和钉钉 CLI。不替你提交。在 AI 工具里运行时脚本不能直接提问，会把要你决定的事列出来，AI 问过你再带参数重跑。
 
 **接好之后：**
 
@@ -154,7 +154,7 @@ irm https://gitee.com/z-null/bmo-skills-plugin-demo/raw/main/setup.ps1 | iex
 ## 目录
 
 ```
-setup.sh                              一条命令接入（Mac / Linux）：检查 git、Python，克隆本仓库，运行 bootstrap.py
+setup.sh                              一条命令接入（Mac / Linux）：检查 git、Python、Node、dws，克隆本仓库，运行 bootstrap.py
 setup.ps1                             一条命令接入（Windows PowerShell），同上
 .claude-plugin/marketplace.json       插件市场清单（bmo、ai-collab 两个插件，Claude Code 用）
 scripts/install-skills.mjs            其他 AI 工具的安装脚本（install / update / uninstall / status；--source 装协作区等额外来源）
