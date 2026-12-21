@@ -8,7 +8,9 @@
 
 **方法一：用 AI**（推荐）。在项目目录新建 AI 会话，把这句发过去：
 
-> 在当前项目目录运行 `curl -fsSL https://gitee.com/z-null/bmo-skills-plugin-demo/raw/main/setup.sh | bash`（Windows 用 `irm https://gitee.com/z-null/bmo-skills-plugin-demo/raw/main/setup.ps1 | iex`），需要我确认或操作的地方停下来问我。
+**用 Claude 桌面客户端的一定先切模式**：切到 **Code** 标签页再新建会话、文件夹选项目目录，**不要用 Cowork**。Cowork 里 AI 跑命令是在一个隔离的 Linux 沙箱里，装的东西落不到你电脑上，会话结束就没了。
+
+> 在当前项目目录运行 `curl -fsSL https://gitee.com/z-null/bmo-skills-plugin-demo/raw/main/setup.sh | bash`（Windows 用 `irm https://gitee.com/z-null/bmo-skills-plugin-demo/raw/main/setup.ps1 | iex`），需要我确认或操作的地方停下来问我。如果你在 Claude 桌面客户端的 Cowork 模式里、命令跑不到我这台电脑上，先停下来提醒我切到 Code 标签页再来。
 
 **方法二：手动**。在项目目录的终端里执行：
 
