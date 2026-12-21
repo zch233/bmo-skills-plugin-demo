@@ -65,7 +65,7 @@ description: 检查并修好开发 bmo 项目需要的电脑环境：Git、Node�
 
 要的话：
 
-1. **Python**：`python3 --version`（Windows `python --version`），要求 3.8 及以上。没有就装：Windows `winget install --id Python.Python.3.12 -e`，macOS `xcode-select --install`；装完复查。
+1. **Python**：`python3 --version`（Windows `py -3 --version`，没有 py 再用 `python --version`），要求 3.8 及以上。没有就装：Windows `winget install --id Python.Python.3.12 -e`，macOS `xcode-select --install`；装完复查。
 2. **协作区接入功能**：只有 Claude Code 才需要装 ai-collab 插件——用户目录 `.claude/plugins/installed_plugins.json` 里没有 `ai-collab@gupo-bmo` 就安装：`claude plugin install ai-collab@gupo-bmo`（市场 gupo-bmo 已经添加过，不用再 add；命令行里找不到 `claude` 时，用 Claude 桌面应用自带的 claude 程序执行），装完提醒用户**新建一个会话**（装插件的会话读不到新插件）。其他工具（Codex、Cursor、Grok、WorkBuddy、Qoder）的 ai-collab-setup 已由安装脚本一起装好，不用再装。
 3. 请用户在项目文件夹里说“接入协作区”（Claude Code 也可以输入 `/ai-collab-setup`）。测试、产品同学没有代码仓库的，选自己的工作文件夹（空文件夹也行）。
 4. 协作区仓库也在 codeup 上，用的就是第 3 步配好的 SSH 权限；提示没有仓库权限时，请用户找研发负责人开通 ai_collab 仓库。

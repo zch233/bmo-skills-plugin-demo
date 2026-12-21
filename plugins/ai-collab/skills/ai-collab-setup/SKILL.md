@@ -9,7 +9,7 @@ description: 把当前项目（或测试、产品自己的工作目录）接入�
 
 所有逻辑都在本 skill 目录下的 `scripts/bootstrap.py`（和一条命令接入 `setup.sh` / `setup.ps1` 调的是同一个文件）：找协作区、clone、配 SSH 公钥、调用协作区的 `setup.py` 预览和写入、装 skills、检查 git 用户名和钉钉 CLI。**不要自己去找协作区、建链接、改 AGENTS.md。**
 
-使用者可能是开发、测试或产品同学：用大白话说明在做什么，必须他决定的事一次问清。命令写 `python3`，Windows 用 `python`。先查 `python3 --version`（Windows `python --version`），要求 3.8 及以上；没有就装：Windows `winget install --id Python.Python.3.12 -e`，macOS `xcode-select --install`，Linux 用系统包管理器；装完复查（Windows 可能要重开终端 / AI 工具）。
+使用者可能是开发、测试或产品同学：用大白话说明在做什么，必须他决定的事一次问清。命令写 `python3`，Windows 用 `py -3`（没有 py 再用 `python`）。先查 `python3 --version`（Windows `py -3 --version`），要求 3.8 及以上；没有就装：Windows `winget install --id Python.Python.3.12 -e`，macOS `xcode-select --install`，Linux 用系统包管理器；装完复查（Windows 可能要重开终端 / AI 工具）。
 
 ## 1. 先跑一次，看要做什么
 

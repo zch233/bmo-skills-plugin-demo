@@ -7,7 +7,7 @@ description: 检查当前项目和本机的协作区接入状态（协作区工�
 
 先更新：本 skill 目录（本文件所在目录）在 git 工作副本里时，运行 `git -C <本 skill 目录> pull --ff-only`；拉到了新内容就重新读一遍本文件再开始。失败（不是 git 仓库、没网、有本地改动）就忽略，继续往下做。
 
-除了上面的更新，只检查、不写任何文件。命令写 `python3`，Windows 用 `python`。
+除了上面的更新，只检查、不写任何文件。命令写 `python3`，Windows 用 `py -3`（没有 py 再用 `python`）。
 
 1. 用和接入同一个脚本做只读检查（ai-collab-setup 的 `scripts/bootstrap.py`，在本 skill 旁边）：
 
