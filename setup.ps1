@@ -85,6 +85,7 @@ function Invoke-GupoSetupSteps {
         if ($hasWinget) {
             Write-Host '[INFO] 没有 git，用 winget 安装 Git.Git ...'
             & winget install --id Git.Git -e --source winget --accept-package-agreements --accept-source-agreements
+            $env:GUPO_SETUP_INSTALLED = '1'   # 装了新工具：收尾提示完全退出 AI 客户端再开
             Update-SessionPath
         }
         if (-not (Test-Git)) {
@@ -104,6 +105,7 @@ function Invoke-GupoSetupSteps {
     if (-not $py -and $hasWinget) {
         Write-Host '[INFO] 没有 Python 3.8+，用 winget 安装 Python.Python.3.12 ...'
         & winget install --id Python.Python.3.12 -e --source winget --accept-package-agreements --accept-source-agreements
+        $env:GUPO_SETUP_INSTALLED = '1'   # 装了新工具：收尾提示完全退出 AI 客户端再开
         Update-SessionPath
         $py = Find-Python
     }
@@ -138,6 +140,7 @@ function Invoke-GupoSetupSteps {
     if (-not $nodeMajor -and $hasWinget) {
         Write-Host '[INFO] 没有 Node，用 winget 安装 OpenJS.NodeJS.LTS ...'
         & winget install --id OpenJS.NodeJS.LTS -e --source winget --accept-package-agreements --accept-source-agreements
+        $env:GUPO_SETUP_INSTALLED = '1'   # 装了新工具：收尾提示完全退出 AI 客户端再开
         Update-SessionPath
         $nodeMajor = Get-NodeMajor
     }

@@ -926,8 +926,10 @@ def main():
     skills_changes = any(j[2] for j in skills_jobs)
     summary = change_summary(text, root, skills_jobs)
     if claude_needs_plugin():
-        out(INFO, "要在 Claude Code 里用 bmo 新建项目、环境检查（主要是产品同学）的，再在终端运行这三条装插件；"
-                  "开发可以不装，协作区的 skill 已经装进 ~/.claude/skills（本脚本不替你执行）：")
+        out(INFO, "要在 Claude Code 里用 bmo 新建项目、环境检查（主要是产品同学）的，再装两个插件；"
+                  "开发可以不装，协作区的 skill 已经装进 ~/.claude/skills（本脚本不替你执行）。"
+                  "用 Claude 桌面客户端的：新开 Code 会话对 AI 说「帮我装 bmo 和 ai-collab 插件」"
+                  "（客户端自带 claude 程序，终端里一般找不到 claude 命令，AI 会用自带的那个）；用终端版的运行这三条：")
         print(f"         claude plugin marketplace add {MARKET_URL}\n"
               "         claude plugin install bmo@gupo-bmo\n"
               "         claude plugin install ai-collab@gupo-bmo", flush=True)
@@ -1003,6 +1005,9 @@ def main():
               "都会通过这个变量找到同一份协作区，不会再下第二份", flush=True)
     print("  - 必须新开一个 AI 会话再用：项目 AGENTS.md 里的协作区规则、环境变量和 skills 都只在会话开始时读取，"
           "接着用现在这个会话，AI 不会按协作区流程走（新开终端、重启 IDE 同理）", flush=True)
+    if os.environ.get("GUPO_SETUP_INSTALLED"):
+        print("  - 这次新装了 git / Python / Node：先完全退出 Claude 客户端（或 IDE、终端）再打开，新会话才找得到它们"
+              "（只新开会话还是旧的环境，会提示找不到 Git、python 没反应）", flush=True)
     print("  - 别的项目：到那个项目里再跑一次同一条命令，或在那个项目里对 AI 说「接入协作区」（skills 已装好）", flush=True)
     if os.environ.get("GUPO_SETUP_ENTRY") in ("sh", "ps1"):
         print("  - 这条命令本身就是给当前项目接入，不需要再单独跑 ai-collab-setup", flush=True)
