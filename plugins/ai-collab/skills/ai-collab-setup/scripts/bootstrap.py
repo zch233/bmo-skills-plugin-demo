@@ -759,6 +759,48 @@ def identity_set(collab):
 # --------------------------------------------------------------------------- 5. 收尾
 
 
+def _dws_in_node_managers():
+    """PATH 里找不到 dws 时，到 node 版本管理工具的各版本目录里找（nvm / fnm / volta / asdf / nodenv / n / nvm-windows）：
+    dws 装在某个 node 版本下，AI 工具起的终端用的是另一个版本（或没加载版本管理工具）时 PATH 里就没有它；
+    再找 WorkBuddy 自带的那份（~/.workbuddy 或 ~/.workbuddy-ai 下 cli-connector-packages 里的 vendor/dws，本身就能跑，不用 node）。
+    返回 (dws 路径, 同目录的 node 或 None)；找不到返回 (None, None)。和协作区 setup.py / flow.py 的同名函数一致（改那边时这里一起改）。"""
+    import glob
+    home = str(Path.home())
+    env = os.environ
+    if os.name == "nt":
+        roots = [os.path.join(env.get("NVM_HOME") or os.path.join(env.get("APPDATA", ""), "nvm"), "v*"),
+                 os.path.join(env.get("APPDATA", ""), "fnm", "node-versions", "*", "installation"),
+                 os.path.join(env.get("LOCALAPPDATA", ""), "Volta", "bin")]
+        names = ("dws.exe", "dws.cmd")
+        wb = [os.path.join(home, w, "binaries", "node", "cli-connector-packages", nm, "dingtalk-workspace-cli", "vendor")
+              for w in (".workbuddy", ".workbuddy-ai") for nm in ("node_modules", os.path.join("lib", "node_modules"))]
+    else:
+        roots = [os.path.join(env.get("NVM_DIR") or os.path.join(home, ".nvm"), "versions", "node", "*", "bin"),
+                 os.path.join(home, ".local", "share", "fnm", "node-versions", "*", "installation", "bin"),
+                 os.path.join(home, "Library", "Application Support", "fnm", "node-versions", "*", "installation", "bin"),
+                 os.path.join(home, ".fnm", "node-versions", "*", "installation", "bin"),
+                 os.path.join(home, ".volta", "bin"),
+                 os.path.join(home, ".asdf", "installs", "nodejs", "*", "bin"),
+                 os.path.join(home, ".nodenv", "versions", "*", "bin"),
+                 os.path.join(env.get("N_PREFIX") or "/usr/local", "n", "versions", "node", "*", "bin")]
+        names = ("dws",)
+        wb = [os.path.join(home, w, "binaries", "node", "cli-connector-packages", "lib", "node_modules", "dingtalk-workspace-cli", "vendor")
+              for w in (".workbuddy", ".workbuddy-ai")]
+    roots += wb
+    hits = []
+    for r in roots:
+        for d in glob.glob(r):
+            for n in names:
+                f = os.path.join(d, n)
+                if os.path.isfile(f):
+                    hits.append(f)
+    if not hits:
+        return None, None
+    f = sorted(hits, key=os.path.getmtime)[-1]   # 多个版本都装了取最近装的
+    node = os.path.join(os.path.dirname(f), "node.exe" if os.name == "nt" else "node")
+    return f, (node if os.path.isfile(node) else None)
+
+
 def dws_cmd(*args):
     """钉钉 CLI 的命令前缀；找不到 dws 返回 None。
 
@@ -767,11 +809,17 @@ def dws_cmd(*args):
     所以优先 node 直跑同目录的 dws.js（和协作区 setup.py / flow.py 同一思路），退回 cmd /c。
     """
     dws = shutil.which("dws") or shutil.which("dws.exe")
+    mnode = None
+    if not dws:     # PATH 里没有：别的 node 版本下、或 WorkBuddy 自带的那份
+        dws, mnode = _dws_in_node_managers()
     if not dws:
         return None
+    js = os.path.realpath(dws)
+    if mnode and js.endswith(".js"):   # 版本管理目录里的 dws 是指向 dws.js 的链接：用同版本的 node 跑
+        return [mnode, js, *args]
     if not dws.lower().endswith((".cmd", ".bat")):
         return [dws, *args]
-    node = shutil.which("node")
+    node = mnode or shutil.which("node")
     js = Path(os.path.dirname(os.path.abspath(dws))) / "node_modules" / "dingtalk-workspace-cli" / "bin" / "dws.js"
     if node and js.is_file():
         return [node, str(js), *args]

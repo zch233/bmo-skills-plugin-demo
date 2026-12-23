@@ -88,11 +88,33 @@ main() {
       *)      echo "[WARN] 没有 Node（发钉钉、装 skill 要用）：到 https://nodejs.org 下载 LTS 安装，装完重新运行这条命令。不影响接入，先继续" ;;
     esac
   elif [ "$nm" -lt 20 ]; then
-    echo "[WARN] Node $(node -v) 太旧，要 20 以上（发钉钉、自动检查要用）：Mac 有 Homebrew 运行 brew upgrade node，否则到 https://nodejs.org 下载新版，装完重新运行这条命令。先继续"
+    local np how
+    np="$(command -v node)"
+    case "$np" in   # 用版本管理工具的：brew 另装一份没用（PATH 里还是先找到它管的那份）
+      */.nvm/*) how="你用 nvm 管理 node：运行 nvm install 20 && nvm alias default 20" ;;
+      *fnm*)    how="你用 fnm 管理 node：运行 fnm install 20 && fnm default 20" ;;
+      */.volta/*) how="你用 volta 管理 node：运行 volta install node@20" ;;
+      */.asdf/*) how="你用 asdf 管理 node：运行 asdf install nodejs latest:20 && asdf global nodejs latest:20" ;;
+      *) how="Mac 有 Homebrew 运行 brew upgrade node，否则到 https://nodejs.org 下载新版" ;;
+    esac
+    echo "[WARN] Node $(node -v) 太旧，要 20 以上（发钉钉、自动检查要用）：$how，装完新开终端重新运行这条命令。先继续"
   else
     echo "[OK]   Node $(node -v)"
+    # PATH 里没有，但别的 node 版本下、或 WorkBuddy 自带了一份：直接用，不再装
+    local found=""
+    if ! dws --version >/dev/null 2>&1; then
+      for f in "$HOME"/.nvm/versions/node/*/bin/dws "$HOME"/.volta/bin/dws "$HOME"/.asdf/installs/nodejs/*/bin/dws \
+               "$HOME"/.local/share/fnm/node-versions/*/installation/bin/dws \
+               "$HOME/Library/Application Support/fnm/node-versions/"*/installation/bin/dws \
+               "$HOME"/.workbuddy/binaries/node/cli-connector-packages/lib/node_modules/dingtalk-workspace-cli/vendor/dws \
+               "$HOME"/.workbuddy-ai/binaries/node/cli-connector-packages/lib/node_modules/dingtalk-workspace-cli/vendor/dws; do
+        [ -x "$f" ] && found="$f"
+      done
+    fi
     if dws --version >/dev/null 2>&1; then
       echo "[OK]   钉钉命令行工具 dws 已安装"
+    elif [ -n "$found" ]; then
+      echo "[OK]   钉钉命令行工具 dws 已有：$found（不在当前 PATH 里，协作区脚本会自己找到，不再重装）"
     else
       echo "[INFO] 没有钉钉命令行工具 dws，用 npm 安装 dingtalk-workspace-cli ..."
       local npmlog
