@@ -163,11 +163,37 @@ function Invoke-GupoSetupSteps {
                 $npmPrefix = "$(& npm.cmd prefix -g 2>$null | Select-Object -Last 1)".Trim()
                 if ($npmPrefix -and (Test-Path (Join-Path $npmPrefix 'dws.cmd'))) { $env:Path = "$env:Path;$npmPrefix" }
             }
+            $npmText = ($npmLog | Out-String)
+            $npmNoWrite = $npmText -match 'EPERM|EACCES|permission|operation not permitted|error writing|拒绝访问'
+            if (-not (Test-Dws) -and $npmNoWrite -and $env:APPDATA) {
+                # npm 的全局目录 / 缓存目录写不了（常见：Node 装在 Program Files 下，.npmrc 里 prefix、cache 也指到那里）：
+                # 只这一次装到 npm 默认的个人目录，不改 .npmrc；个人目录补进 PATH（以后的窗口）和当前窗口
+                $userPrefix = Join-Path $env:APPDATA 'npm'
+                $userCache = Join-Path $(if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { $env:APPDATA }) 'npm-cache'
+                Write-Host "[INFO] npm 的全局目录写不了（要管理员权限），改装到个人目录 $userPrefix ..."
+                # 和上面一样先走国内镜像（淘宝源 npmmirror），不行再走本机配置的源；只对这一条命令生效，不改本机的源
+                $npmLog = & npm.cmd install -g dingtalk-workspace-cli --prefix $userPrefix --cache $userCache --registry=https://registry.npmmirror.com 2>&1
+                if ($LASTEXITCODE -ne 0) {
+                    $npmLog = & npm.cmd install -g dingtalk-workspace-cli --prefix $userPrefix --cache $userCache 2>&1
+                }
+                if (Test-Path (Join-Path $userPrefix 'dws.cmd')) {
+                    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+                    if (-not (($userPath -split ';') -contains $userPrefix)) {
+                        [Environment]::SetEnvironmentVariable('Path', ((@($userPath, $userPrefix) | Where-Object { $_ }) -join ';'), 'User')
+                    }
+                    if (-not (($env:Path -split ';') -contains $userPrefix)) { $env:Path = "$env:Path;$userPrefix" }
+                    $env:GUPO_SETUP_INSTALLED = '1'   # PATH 变了：收尾提示完全退出 AI 客户端再开
+                }
+                $npmText = ($npmLog | Out-String)
+            }
             if (Test-Dws) {
-                Write-Host '[OK]   钉钉命令行工具 dws 已装好（最后会提示扫码登录）'
+                Write-Host '[OK]   钉钉命令行工具 dws 已装好（这个窗口里就能用；最后会提示扫码登录）'
             } else {
                 $npmLog | Select-Object -Last 3 | ForEach-Object { Write-Host "$_" }
-                Write-Host '[WARN] 钉钉命令行工具没装上（多半是没网）：在 PowerShell 里运行 npm.cmd install -g dingtalk-workspace-cli，装完运行 dws auth login 扫码登录。不影响接入，先继续'
+                $why = if ($npmText -match 'EPERM|EACCES|permission|operation not permitted|error writing|拒绝访问') { 'npm 的安装目录写不了，要管理员权限' }
+                       elseif ($npmText -match 'ETIMEDOUT|ENOTFOUND|ECONNRESET|ECONNREFUSED|EAI_AGAIN|network|socket') { '多半是没网或连不上 npm 源' }
+                       else { '原因见上面 npm 的报错' }
+                Write-Host "[WARN] 钉钉命令行工具没装上（$why）：右键「以管理员身份运行」开 PowerShell，运行 npm.cmd install -g dingtalk-workspace-cli，装完新开窗口运行 dws auth login 扫码登录。不影响接入，先继续"
             }
         }
     }
