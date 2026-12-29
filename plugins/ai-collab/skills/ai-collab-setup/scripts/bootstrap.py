@@ -37,7 +37,8 @@ from pathlib import Path
 OK, INFO, WARN, FAIL = "[OK]  ", "[INFO]", "[WARN]", "[FAIL]"
 EXIT_OK, EXIT_ERR, EXIT_ASK = 0, 1, 2
 IS_WIN = os.name == "nt"
-PY = "python" if IS_WIN else "python3"
+# Windows 优先 py -3：python 可能是微软商店的占位程序，跑了没反应
+PY = ("py -3" if shutil.which("py") else "python") if IS_WIN else "python3"
 
 COLLAB_REPO = "git@codeup.aliyun.com:gupo/middle-platform/official-website/ai_collab.git"
 COLLAB_DIR_NAMES = ("ai_collab", "ai-collab")
@@ -261,7 +262,9 @@ def next_command(args, extra_flags):
         return f"curl -fsSL {RAW_BASE}/setup.sh | bash -s -- {tail}"
     if entry == "ps1":
         return f"& ([scriptblock]::Create((irm {RAW_BASE}/setup.ps1))) {tail}"
-    return f"{PY} {quote(tilde(Path(__file__).resolve()))} {tail}"
+    me = Path(__file__).resolve()
+    # Windows 用完整路径：带引号的 "~\\…" PowerShell、Git Bash 都不展开，照抄会报找不到文件
+    return f"{PY} {quote(me if IS_WIN else tilde(me))} {tail}"
 
 
 def report_pending(pending, args, dry, wrote=False):
@@ -759,6 +762,18 @@ def identity_set(collab):
 # --------------------------------------------------------------------------- 5. 收尾
 
 
+def check_git_author(collab):
+    """认得出是谁（.ai-whoami / 钉钉登录人）不等于 git 能提交：新电脑没配 user.name / user.email 时，协作区和项目的 git commit
+    都会报 Author identity unknown。只提醒怎么配，不替人写。"""
+    miss = [k for k in ("user.name", "user.email") if not run(["git", "-C", str(collab), "config", k])[1]]
+    if not miss:
+        return
+    out(WARN, f"git 还没配 {'、'.join(miss)}：现在能接入，但之后协作区和项目都提交不了（报 Author identity unknown）。在终端运行：")
+    tips = {"user.name": "<钉钉姓名>", "user.email": "<你的邮箱>"}
+    for k in miss:
+        print(f'         git config --global {k} "{tips[k]}"', flush=True)
+
+
 def _dws_in_node_managers():
     """PATH 里找不到 dws 时，到 node 版本管理工具的各版本目录里找（nvm / fnm / volta / asdf / nodenv / n / nvm-windows）：
     dws 装在某个 node 版本下，AI 工具起的终端用的是另一个版本（或没加载版本管理工具）时 PATH 里就没有它；
@@ -1043,6 +1058,7 @@ def main():
             out(WARN, "git 用户名没设置：协作区认不出你是谁。运行 git config --global user.name \"<钉钉姓名>\"")
             if not term.ok:
                 exit_code = EXIT_ASK
+    check_git_author(collab)
     check_dws(term, args)
 
     print("\n== 接好了 ==", flush=True)
