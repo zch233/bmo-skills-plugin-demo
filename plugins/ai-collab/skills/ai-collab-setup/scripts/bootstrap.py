@@ -27,6 +27,7 @@
 """
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -762,16 +763,58 @@ def identity_set(collab):
 # --------------------------------------------------------------------------- 5. 收尾
 
 
-def check_git_author(collab):
+def dingtalk_me():
+    """钉钉 CLI 当前登录人的（姓名, 邮箱）；没装、没登录、没填的为空串。"""
+    def ask(*args):
+        cmd = dws_cmd(*args, "--format", "json")
+        try:
+            d = json.loads(run(cmd, timeout=30)[1]) if cmd else {}
+        except ValueError:
+            d = {}
+        return d if isinstance(d, dict) else {}
+    rows = [x for x in ask("profile", "list").get("profiles") or [] if isinstance(x, dict)]
+    now = next((x for x in rows if x.get("isCurrent")), rows[0] if len(rows) == 1 else {})
+    name, mail = str(now.get("userName") or "").strip(), ""
+    if name:
+        res = ask("contact", "user", "get-self").get("result")
+        me = ((res[0] if isinstance(res, list) and res else {}) or {}).get("orgEmployeeModel") or {}
+        mail = str(me.get("orgEmail") or me.get("orgAuthEmail") or "").strip()
+    return name, mail
+
+
+def set_git_author(collab):
     """认得出是谁（.ai-whoami / 钉钉登录人）不等于 git 能提交：新电脑没配 user.name / user.email 时，协作区和项目的 git commit
-    都会报 Author identity unknown。只提醒怎么配，不替人写。"""
+    都会报 Author identity unknown。没配的按钉钉姓名设好并告诉本人怎么改；已经配了的不动。认不出姓名才提醒自己配。"""
     miss = [k for k in ("user.name", "user.email") if not run(["git", "-C", str(collab), "config", k])[1]]
     if not miss:
         return
-    out(WARN, f"git 还没配 {'、'.join(miss)}：现在能接入，但之后协作区和项目都提交不了（报 Author identity unknown）。在终端运行：")
-    tips = {"user.name": "<钉钉姓名>", "user.email": "<你的邮箱>"}
+    ding, mail = dingtalk_me()
+    whoami = collab / ".ai-whoami"
+    lines = whoami.read_text(encoding="utf-8", errors="replace").strip().splitlines() if whoami.is_file() else []
+    _, name, _ = run(["git", "-C", str(collab), "config", "user.name"])
+    name = (os.environ.get("AI_COLLAB_DEVELOPER") or "").strip() or (lines[0].strip() if lines else "") or ding or name
+    if not name:
+        out(WARN, f"git 还没配 {'、'.join(miss)}，也认不出你的钉钉姓名：之后协作区和项目都提交不了（报 Author identity unknown）。在终端运行：")
+        tips = {"user.name": "<钉钉姓名>", "user.email": "<你的邮箱>"}
+        for k in miss:
+            print(f'         git config --global {k} "{tips[k]}"', flush=True)
+        return
+    if name != ding:
+        mail = ""       # 钉钉登录的是另一个人：不拿他的邮箱
+    ident = re.sub(r"[\s<>@]+", "", name)      # 不写进 f-string：Python 3.8～3.11 的 f-string 里不能有反斜杠
+    want = {"user.name": name, "user.email": mail or f"{ident}@gupo.local"}
     for k in miss:
-        print(f'         git config --global {k} "{tips[k]}"', flush=True)
+        code, _, se = run(["git", "config", "--global", k, want[k]])
+        if code:
+            out(WARN, f"git {k} 没设成（{se}）：在终端运行 git config --global {k} \"{want[k]}\"")
+            miss = [x for x in miss if x != k]
+    if not miss:
+        return
+    out(OK, "git 之前没配" + "、".join({"user.name": "姓名", "user.email": "邮箱"}[k] for k in miss)
+        + "，已按钉钉姓名设好：" + "，".join(f"{k}={want[k]}" for k in miss))
+    if "user.email" in miss:
+        print(("         邮箱取自钉钉。" if mail else "         钉钉里没有邮箱，先用了一个占位的，不影响提交。")
+              + "想换成自己的（如 codeup 账号的邮箱），在终端运行：git config --global user.email \"<你的邮箱>\"", flush=True)
 
 
 def _dws_in_node_managers():
@@ -997,7 +1040,7 @@ def main():
               "         claude plugin install bmo@gupo-bmo\n"
               "         claude plugin install ai-collab@gupo-bmo", flush=True)
     who = identity_set(collab)
-    if not who and not args.name and not term.ok:
+    if not who and not args.name and not term.ok and not dingtalk_me()[0]:
         pending.add(NAME_Q, "--name <钉钉姓名>", blocking=False)
     if (setup_changes or skills_changes) and not term.ok and not args.yes:
         pending.add("确认写入上面列出的改动：" + "；".join(summary or ["见上面预览"]), "--yes")
@@ -1046,7 +1089,7 @@ def main():
     if who:
         out(OK, f"身份：{who}")
     else:
-        name = (args.name or "").strip()
+        name = (args.name or "").strip() or dingtalk_me()[0]
         if not name and term.ok:
             name = term.ask("git 用户名还没设置。你的钉钉姓名（直接回车跳过）：").strip()
             if name and not (args.yes or term.confirm(f"运行 git config --global user.name \"{name}\"？", True)):
@@ -1058,8 +1101,8 @@ def main():
             out(WARN, "git 用户名没设置：协作区认不出你是谁。运行 git config --global user.name \"<钉钉姓名>\"")
             if not term.ok:
                 exit_code = EXIT_ASK
-    check_git_author(collab)
     check_dws(term, args)
+    set_git_author(collab)      # 放在钉钉登录之后：刚登录的也能取到姓名
 
     print("\n== 接好了 ==", flush=True)
     if is_git:
