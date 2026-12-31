@@ -764,8 +764,13 @@ def identity_set(collab):
 # --------------------------------------------------------------------------- 5. 收尾
 
 
+_DING_ME = []
+
+
 def dingtalk_me():
-    """钉钉 CLI 当前登录人的（姓名, 邮箱）；没装、没登录、没填的为空串。"""
+    """钉钉 CLI 当前登录人的（姓名, 邮箱）；没装、没登录、没填的为空串。取到姓名后记住（一次接入里会问好几次，每次两条 dws 命令）。"""
+    if _DING_ME:
+        return _DING_ME[0]
     def ask(*args):
         cmd = dws_cmd(*args, "--format", "json")
         try:
@@ -780,6 +785,7 @@ def dingtalk_me():
         res = ask("contact", "user", "get-self").get("result")
         me = ((res[0] if isinstance(res, list) and res else {}) or {}).get("orgEmployeeModel") or {}
         mail = str(me.get("orgEmail") or me.get("orgAuthEmail") or "").strip()
+        _DING_ME.append((name, mail))      # 没登录的不记：中途 dws auth login 以后还能取到
     return name, mail
 
 
