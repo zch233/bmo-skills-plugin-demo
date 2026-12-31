@@ -29,7 +29,7 @@ irm https://gitee.com/z-null/bmo-skills-plugin-demo/raw/main/setup.ps1 | iex
 **接好之后：**
 
 - **必须新开一个 AI 会话**：项目 `AGENTS.md` 里的协作区规则、环境变量和 skills 都只在会话开始时读取。接着用接入时的旧会话，AI 不会按协作区流程走（比如说「开发新任务」它会先问你要需求单、写完代码也不自测）。
-- **确认接好了**：在项目里对 AI 说「我有哪些接口任务」。要发钉钉通知的再运行 `dws auth login`。
+- **确认接好了**：在项目里对 AI 说「我有哪些接口任务」。要发钉钉通知的再运行 `dws auth login`（Windows 的 PowerShell 里写 `dws.cmd auth login`）。
 - **别的项目**：到那个项目里再跑一次同一条命令，或直接对 AI 说「接入协作区」（skills 已经装好了）。协作区不会再下第二份：环境变量 `AI_COLLAB_HOME` 记着它在哪。
 - 这条命令本身就是给当前项目接入，跑完不需要再单独跑 ai-collab-setup。
 - **协作区的 skill 也装好了**（有 Node 18+ 时）：设计规范 `gupo-pc-design` / `gupo-mobile-design` / `gupo-screen-design`、做 PPT 的 `gupo-ppt`、契约流程 `contract-flow` / `contract-test` / `contract-verify`，Claude Code 和其他 AI 工具都能用。平时直接说「做一个 xx 移动端页面」AI 会自己用规范，想强制用就点名（「用 gupo-mobile-design」）。

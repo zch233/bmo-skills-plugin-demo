@@ -193,7 +193,7 @@ function Invoke-GupoSetupSteps {
                 $why = if ($npmText -match 'EPERM|EACCES|permission|operation not permitted|error writing|拒绝访问') { 'npm 的安装目录写不了，要管理员权限' }
                        elseif ($npmText -match 'ETIMEDOUT|ENOTFOUND|ECONNRESET|ECONNREFUSED|EAI_AGAIN|network|socket') { '多半是没网或连不上 npm 源' }
                        else { '原因见上面 npm 的报错' }
-                Write-Host "[WARN] 钉钉命令行工具没装上（$why）：右键「以管理员身份运行」开 PowerShell，运行 npm.cmd install -g dingtalk-workspace-cli，装完新开窗口运行 dws auth login 扫码登录。不影响接入，先继续"
+                Write-Host "[WARN] 钉钉命令行工具没装上（$why）：右键「以管理员身份运行」开 PowerShell，运行 npm.cmd install -g dingtalk-workspace-cli，装完新开窗口运行 dws.cmd auth login 扫码登录。不影响接入，先继续"
             }
         }
     }

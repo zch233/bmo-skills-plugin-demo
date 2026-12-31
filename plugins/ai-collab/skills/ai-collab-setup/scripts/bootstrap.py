@@ -894,6 +894,15 @@ def dws_cmd(*args):
     return ["cmd", "/c", dws, *args]
 
 
+def dws_name():
+    """提示里让人敲的钉钉 CLI 命令名。Windows 上写 dws.cmd：PowerShell 里敲 dws 会先找到 dws.ps1，新电脑默认不许跑脚本，直接报错；
+    dws.cmd 在 PowerShell、cmd、Git Bash 里都能用。装的是 dws.exe 的照旧写 dws。"""
+    return "dws.cmd" if os.name == "nt" and not (shutil.which("dws") or "").lower().endswith(".exe") else "dws"
+
+
+NPM = "npm.cmd" if os.name == "nt" else "npm"      # 同上：PowerShell 里敲 npm 会先找到 npm.ps1
+
+
 def dws_logged_in():
     code, so, se = run(dws_cmd("auth", "status", "--format", "json"), timeout=30)
     txt = so + se
@@ -905,7 +914,7 @@ def check_dws(term, args):
     AI 工具里没法扫码，只提示用户自己在终端运行。前端、后端、测试、产品都要用（发通知、发需求、传 / 拉需求图片）。"""
     if not dws_cmd():
         out(INFO, "没有钉钉 CLI dws：不影响接入；发钉钉通知、发需求、传 / 拉需求图片都要用它。一条命令接入时会自动装（要先有 Node 20+）；"
-                  "也可以在终端运行 npm install -g dingtalk-workspace-cli，装完运行 dws auth login 扫码登录")
+                  f"也可以在终端运行 {NPM} install -g dingtalk-workspace-cli，装完运行 {dws_name()} auth login 扫码登录")
         return
     if dws_logged_in():
         out(OK, "钉钉 CLI dws 已登录")
@@ -913,23 +922,23 @@ def check_dws(term, args):
     out(WARN, "钉钉 CLI dws 未登录或登录过期（有效期约一个月）：不影响接入，只是发不了钉钉通知、传不了需求图片")
     if not term.ok or args.yes:
         out(INFO, "前端、后端、测试发通知，产品发需求、传图片，都需要登录钉钉 CLI。")
-        print("       [给 AI] 问用户「要现在登录钉钉吗？」（发通知、发需求、传需求图片都要用，推荐现在登）。同意就由你运行 `dws auth login`："
+        print(f"       [给 AI] 问用户「要现在登录钉钉吗？」（发通知、发需求、传需求图片都要用，推荐现在登）。同意就由你运行 `{dws_name()} auth login`："
               "它会在本机自动打开浏览器，用户扫码授权后命令自己结束（不需要在终端里输入）；"
-              "结束后运行 `dws auth status` 确认已登录。浏览器没弹出来，就改用 `dws auth login --device`，把它给的链接和码转告用户。",
+              f"结束后运行 `{dws_name()} auth status` 确认已登录。浏览器没弹出来，就改用 `{dws_name()} auth login --device`，把它给的链接和码转告用户。",
               flush=True)
         return
     if not term.confirm("现在登录钉钉吗？会打开浏览器扫码（发通知、发需求、传需求图片都要用）", True):
-        out(INFO, "跳过；以后要发钉钉时运行 dws auth login")
+        out(INFO, f"跳过；以后要发钉钉时运行 {dws_name()} auth login")
         return
     try:
         subprocess.run(dws_cmd("auth", "login"), stdin=term.fin, stdout=term.fout, stderr=term.fout)
     except (OSError, KeyboardInterrupt) as e:
-        out(WARN, f"登录没完成（{e}）：稍后在终端运行 dws auth login")
+        out(WARN, f"登录没完成（{e}）：稍后在终端运行 {dws_name()} auth login")
         return
     if dws_logged_in():
         out(OK, "钉钉 CLI dws 已登录")
     else:
-        out(WARN, "还是没登录上：稍后在终端运行 dws auth login，再 dws auth status 看看")
+        out(WARN, f"还是没登录上：稍后在终端运行 {dws_name()} auth login，再 {dws_name()} auth status 看看")
 
 
 # --------------------------------------------------------------------------- 主流程
