@@ -729,7 +729,7 @@ def skills_preview(args, collab):
     return res
 
 
-def change_summary(text, root, skills_jobs):
+def change_summary(text, root, skills_jobs, is_git=True):
     """要写的东西一句话列全（和预览里的「改动」一致）：项目文件、本机配置（环境变量、~/.claude/settings.json）、skills 目录。"""
     items = []
     home = str(Path.home())
@@ -742,7 +742,10 @@ def change_summary(text, root, skills_jobs):
         note = re.sub(r"^新建，", "", note.split("；")[0])
         items.append(f"{head}（{note}）" if note else head)
     if not items and "认不出项目类型" in text:   # 还没选类型，预览没走到改动那一步：按惯例列
-        items = ["项目里的 AGENTS.md、.gitignore、.ai-collab 链接", f"本机环境变量 {ENV_NAME}"]
+        items = ["项目里的 AGENTS.md、" + (".gitignore、" if is_git else "") + ".ai-collab 链接",
+                 "项目里各 AI 工具的检查配置（.claude、.codex、.codebuddy、.workbuddy、.workbuddy-ai、.qoder 下，"
+                 "会话开始、发话、每轮结束时自动运行协作区的检查脚本；只在本机、不用提交）",
+                 f"本机环境变量 {ENV_NAME}"]
         if (Path.home() / ".claude").is_dir():
             items.append("~/.claude/settings.json（放行协作区目录）")
     for name, _, changed, dirs in skills_jobs:
@@ -1038,7 +1041,9 @@ def main():
     setup_changes = "无改动，已经是接入好的状态" not in text
     skills_jobs = skills_preview(args, collab)
     skills_changes = any(j[2] for j in skills_jobs)
-    summary = change_summary(text, root, skills_jobs)
+    summary = change_summary(text, root, skills_jobs, is_git)
+    m = re.search(r"类型：(\w+)（", text)
+    ptype = ptype or (m.group(1) if m else "")
     if claude_needs_plugin():
         out(INFO, "要在 Claude Code 里用 bmo 新建项目、环境检查（主要是产品同学）的，再装两个插件；"
                   "开发可以不装，协作区的 skill 已经装进 ~/.claude/skills（本脚本不替你执行）。"
@@ -1126,7 +1131,8 @@ def main():
     print("  - 别的项目：到那个项目里再跑一次同一条命令，或在那个项目里对 AI 说「接入协作区」（skills 已装好）", flush=True)
     if os.environ.get("GUPO_SETUP_ENTRY") in ("sh", "ps1"):
         print("  - 这条命令本身就是给当前项目接入，不需要再单独跑 ai-collab-setup", flush=True)
-    print("  - 验证：在这个目录新开 AI 会话，说「我有哪些接口任务」", flush=True)
+    ask = {"tester": "我有哪些待测的", "product": "查看待办"}.get(ptype, "我有哪些接口任务")
+    print(f"  - 验证：在这个目录新开 AI 会话，说「{ask}」", flush=True)
     if any(name == "协作区" for name, *_ in skills_jobs):
         print("  - 协作区的 skill（设计规范、PPT、契约流程）也装进了各 AI 工具：平时直接说「做一个 xx 移动端页面」"
               "AI 会自己用规范，想强制用就点名（如「用 gupo-mobile-design」）", flush=True)
