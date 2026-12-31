@@ -276,7 +276,8 @@ def report_pending(pending, args, dry, wrote=False):
         if cmd_flag:
             flags.append(cmd_flag)
     if dry:
-        print("\n这是 --dry-run，什么都没写。正式接入时去掉 --dry-run，上面的事会在终端里问你。", flush=True)
+        ask = "AI 会在对话里问你上面的事，再带上参数运行" if getattr(args, "in_ai", False) else "上面的事会在终端里问你"
+        print(f"\n这是 --dry-run，什么都没写。正式接入时去掉 --dry-run，{ask}。", flush=True)
         return
     head = "其他都已写好，只差上面这些。" if wrote else "还没写任何项目文件。"
     print(f"\n{head}决定好后在同一个目录重跑（把 <> 换成实际选择）：", flush=True)
@@ -952,6 +953,7 @@ def main():
     args = parse_args()
     dry = args.dry_run
     ai = [v for v in AI_ENV_VARS if os.environ.get(v)]
+    args.in_ai = bool(ai)
     term = Term(disabled=args.non_interactive or bool(ai) or dry)
     pending = Pending()
 
@@ -1068,7 +1070,7 @@ def main():
             for x in summary or ["按上面「改动」写入项目和本机配置"]:
                 print(f"  - {x}", flush=True)
             if not term.confirm("确认写入？", True):
-                out(INFO, "已取消，什么都没写")
+                out(INFO, f"已取消：项目和本机配置都没改。协作区在 {tilde(collab)}，留着没删，下次重跑直接用")
                 return EXIT_OK
         if setup_changes:
             code = run_stream(setup_cmd(collab, root, args, ptype, migrate, False, pulled), keep=AfterPreview())
